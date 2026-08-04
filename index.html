@@ -1,0 +1,2226 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Collapse Flow</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+        html,
+        body {
+            width: 100%;
+            min-height: 100vh;
+            background: #0f0f1a;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+        }
+
+        .game-wrapper {
+            background: #16213e;
+            padding: 14px 18px 18px 18px;
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+            border: 1px solid #2a3a5e;
+            max-width: 700px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        /* TOP PANEL */
+        .top-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
+            gap: 4px;
+            background: #0f3460;
+            padding: 5px 8px;
+            border-radius: 14px;
+            margin-bottom: 8px;
+        }
+        .top-panel .item {
+            background: #1a1a40;
+            padding: 2px 4px;
+            border-radius: 30px;
+            text-align: center;
+            min-width: 0;
+            overflow: hidden;
+        }
+        .top-panel .item.mult {
+            background: #f5a623;
+            color: #1a1a2e;
+        }
+        .top-panel .item.coins {
+            background: #f1c40f;
+            color: #1a1a2e;
+        }
+        .top-panel .item.menu-btn {
+            background: #2d4059;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .top-panel .item.menu-btn:hover {
+            background: #445c7a;
+        }
+        .top-panel .label {
+            opacity: 0.5;
+            font-weight: 400;
+            font-size: 7px;
+            display: block;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .top-panel .value {
+            font-size: 14px;
+            font-weight: 700;
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* PROGRESS BAR */
+        .progress-bar-wrap {
+            background: #0a0a1a;
+            border-radius: 20px;
+            height: 30px;
+            margin-bottom: 10px;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 12px;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #e94560, #f5a623);
+            border-radius: 20px;
+            transition: width 0.3s ease;
+            position: absolute;
+            left: 0;
+            top: 0;
+            z-index: 1;
+        }
+        .progress-bar-preview {
+            height: 100%;
+            width: 0%;
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 20px;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 2;
+            transition: width 0.08s ease;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .progress-text {
+            position: relative;
+            z-index: 3;
+            font-size: 13px;
+            font-weight: 700;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            color: #fff;
+            width: 100%;
+        }
+        .progress-text .score-part {
+            opacity: 1;
+        }
+        .progress-text .target-part {
+            opacity: 0.5;
+        }
+        .progress-text .preview-add {
+            color: #8f8;
+            opacity: 0.9;
+            font-size: 12px;
+            margin-left: 6px;
+            min-width: 40px;
+            text-align: right;
+        }
+
+        /* BOARD */
+        .board-container {
+            background: #0a0a1a;
+            border-radius: 16px;
+            padding: 8px;
+            display: block;
+            position: relative;
+            width: 100%;
+        }
+        .board {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            gap: 5px;
+            aspect-ratio: 9 / 12;
+            width: 100%;
+        }
+        .cell {
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.06s ease, filter 0.1s ease;
+            box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: visible;
+            aspect-ratio: 1 / 1;
+        }
+        .cell:hover {
+            transform: scale(1.06);
+            z-index: 2;
+            filter: brightness(1.15);
+        }
+        .cell.hover-group {
+            outline: 3px solid #fff;
+            outline-offset: -2px;
+            filter: brightness(1.2);
+            transform: scale(1.03);
+            z-index: 3;
+        }
+        .cell.empty {
+            background: #1a1a2e !important;
+            box-shadow: none;
+            cursor: default;
+            transform: none !important;
+            filter: none !important;
+            outline: none !important;
+        }
+        .cell.falling {
+            animation: fall 0.12s ease-in;
+        }
+        @keyframes fall {
+            0% {
+                transform: translateY(-20px);
+                opacity: 0.2;
+            }
+            60% {
+                transform: translateY(2px);
+            }
+            100% {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .group-preview-bubble {
+            position: absolute;
+            top: -28px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.85);
+            padding: 2px 10px;
+            border-radius: 16px;
+            font-size: 13px;
+            font-weight: 800;
+            color: #f5a623;
+            border: 2px solid #f5a623;
+            pointer-events: none;
+            z-index: 20;
+            white-space: nowrap;
+            animation: bubblePop 0.12s ease-out;
+            box-shadow: 0 4px 16px rgba(245, 166, 35, 0.25);
+        }
+        @keyframes bubblePop {
+            0% {
+                transform: translateX(-50%) scale(0.6);
+                opacity: 0;
+            }
+            60% {
+                transform: translateX(-50%) scale(1.1);
+            }
+            100% {
+                transform: translateX(-50%) scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* PERK SLOTS - 6 slots like board tiles */
+        .perk-slots {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 5px;
+            margin-top: 10px;
+        }
+        .perk-slot {
+            background: #0a0a1a;
+            border-radius: 10px;
+            aspect-ratio: 1 / 1;
+            border: 2px solid #2a3a5e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 700;
+            color: #fff;
+            transition: border-color 0.2s, transform 0.15s;
+            position: relative;
+            cursor: default;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            overflow: hidden;
+            min-height: 44px;
+        }
+        .perk-slot.empty {
+            border-style: dashed;
+            border-color: #3a4a6e;
+            color: #3a4a6e;
+            font-size: 20px;
+            opacity: 0.3;
+        }
+        .perk-slot.filled {
+            border-color: #f5a623;
+            cursor: pointer;
+        }
+        .perk-slot.filled:hover {
+            transform: scale(1.05);
+            border-color: #fff;
+        }
+        .perk-slot .perk-icon-slot {
+            font-size: 24px;
+            font-weight: 700;
+        }
+        .perk-slot .perk-name-slot {
+            font-size: 8px;
+            opacity: 0.8;
+            position: absolute;
+            bottom: 3px;
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            font-weight: 400;
+        }
+        .perk-slot .perk-tooltip {
+            display: none;
+            position: absolute;
+            bottom: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1a1a3e;
+            padding: 4px 12px;
+            border-radius: 8px;
+            font-size: 10px;
+            font-weight: 400;
+            white-space: nowrap;
+            border: 1px solid #3a4a7a;
+            color: #fff;
+            z-index: 50;
+            text-shadow: none;
+        }
+        .perk-slot.filled:hover .perk-tooltip {
+            display: block;
+        }
+
+        /* Perk visual styles */
+        .perk-visual-wrap {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            position: relative;
+            gap: 2px;
+        }
+        .perk-visual-striped {
+            background: repeating-linear-gradient(45deg, #e74c3c, #e74c3c 6px, #f39c12 6px, #f39c12 12px) !important;
+        }
+        .perk-visual-dotted {
+            background-image: radial-gradient(circle at 30% 30%, #3498db 5px, transparent 5px),
+                radial-gradient(circle at 70% 70%, #3498db 5px, transparent 5px),
+                radial-gradient(circle at 50% 50%, #2ecc71 5px, transparent 5px) !important;
+            background-color: #1a1a40 !important;
+            background-size: 22px 22px !important;
+        }
+        .perk-visual-rainbow {
+            background: linear-gradient(135deg, #ff0000, #ff8800, #ffff00, #00ff00, #0088ff, #8800ff) !important;
+            background-size: 200% 200% !important;
+            animation: rainbowMove 3s ease infinite !important;
+        }
+        @keyframes rainbowMove {
+            0% {
+                background-position: 0% 0%;
+            }
+            50% {
+                background-position: 100% 100%;
+            }
+            100% {
+                background-position: 0% 0%;
+            }
+        }
+        .perk-visual-sparkle {
+            background-image: radial-gradient(circle at 20% 30%, #f1c40f 3px, transparent 3px),
+                radial-gradient(circle at 80% 70%, #f1c40f 3px, transparent 3px),
+                radial-gradient(circle at 50% 50%, #f1c40f 4px, transparent 4px) !important;
+            background-color: #2d2d5e !important;
+            background-size: 28px 28px !important;
+        }
+        .perk-visual-wood {
+            background: repeating-linear-gradient(90deg, #8B6914, #8B6914 4px, #A67B2E 4px, #A67B2E 8px) !important;
+        }
+        .perk-visual-marble {
+            background: radial-gradient(ellipse at 30% 20%, #ffffff33 0%, transparent 40%),
+                radial-gradient(ellipse at 70% 80%, #ffffff22 0%, transparent 30%) !important;
+            background-color: #4a4a7a !important;
+        }
+        .perk-visual-neon {
+            background: #1a1a3e !important;
+            box-shadow: inset 0 0 20px rgba(0, 255, 255, 0.3), 0 0 10px rgba(0, 255, 255, 0.2) !important;
+        }
+        .perk-visual-fire {
+            background: radial-gradient(ellipse at 50% 80%, #ff4400 0%, #ff8800 30%, #ffcc00 60%, #ff4400 100%) !important;
+        }
+        .perk-visual-gradient {
+            background: linear-gradient(135deg, #2a3a5e, #4a6a8a) !important;
+        }
+        .perk-visual-camo {
+            background: repeating-linear-gradient(45deg, #2d5a2d, #2d5a2d 8px, #3d7a3d 8px, #3d7a3d 16px, #2d5a2d 16px, #4d8a2d 24px) !important;
+        }
+        .perk-visual-galaxy {
+            background: radial-gradient(ellipse at 20% 30%, #6c5ce7, #2d1b69 60%, #0d0d2d 100%) !important;
+        }
+        .perk-visual-sunset {
+            background: linear-gradient(135deg, #ff6b6b, #feca57, #ff9ff3) !important;
+        }
+        .perk-visual-ocean {
+            background: linear-gradient(135deg, #00b894, #00cec9, #0984e3) !important;
+        }
+        .perk-visual-lava {
+            background: repeating-linear-gradient(0deg, #d63031, #d63031 4px, #e17055 4px, #e17055 8px, #fdcb6e 8px, #fdcb6e 10px, #d63031 10px) !important;
+        }
+
+        /* MODALS */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(6px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 10px;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        .modal {
+            background: #1a1a3e;
+            padding: 24px 28px;
+            border-radius: 24px;
+            max-width: 560px;
+            width: 100%;
+            max-height: 95vh;
+            overflow-y: auto;
+            border: 1px solid #3a4a7a;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.9);
+        }
+        .modal h2 {
+            text-align: center;
+            margin: 0 0 4px 0;
+            font-size: 24px;
+        }
+        .modal .sub {
+            text-align: center;
+            opacity: 0.6;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+        .modal .coins-display {
+            text-align: center;
+            font-size: 16px;
+            font-weight: 700;
+            color: #f1c40f;
+            margin-bottom: 12px;
+            background: #0a0a1a;
+            padding: 6px;
+            border-radius: 30px;
+        }
+
+        .shop-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 14px;
+            background: #0f2248;
+            padding: 12px 14px;
+            border-radius: 14px;
+        }
+        .shop-item {
+            background: #1a1a40;
+            padding: 8px 12px;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: border 0.15s, background 0.15s;
+        }
+        .shop-item:hover {
+            background: #2a2a5a;
+            border-color: #f5a623;
+        }
+        .shop-item .price {
+            font-size: 13px;
+            font-weight: 700;
+            color: #f1c40f;
+        }
+        .shop-item .desc {
+            font-size: 11px;
+            opacity: 0.7;
+        }
+        .shop-item .btn-buy {
+            background: #f1c40f;
+            color: #1a1a2e;
+            border: none;
+            padding: 4px 16px;
+            border-radius: 30px;
+            font-weight: 700;
+            font-size: 12px;
+            cursor: pointer;
+            margin-top: 4px;
+            transition: background 0.15s;
+        }
+        .shop-item .btn-buy:hover {
+            background: #f39c12;
+        }
+        .shop-item.disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .shop-item.disabled:hover {
+            border-color: transparent;
+            background: #1a1a40;
+        }
+        .shop-divider {
+            border: none;
+            border-top: 1px solid #2a3a5e;
+            margin: 10px 0;
+        }
+
+        .perk-option {
+            background: #0f2248;
+            padding: 10px 14px;
+            border-radius: 14px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: border 0.15s, background 0.15s, transform 0.1s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .perk-option:hover {
+            background: #1a3366;
+            border-color: #f5a623;
+            transform: scale(1.01);
+        }
+        .perk-option .name {
+            font-weight: 700;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .perk-option .icon-big {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            flex-shrink: 0;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+        .perk-option .desc {
+            font-size: 12px;
+            opacity: 0.7;
+            width: 100%;
+            margin-top: 2px;
+        }
+        .perk-option .rarity {
+            font-size: 9px;
+            padding: 2px 8px;
+            border-radius: 30px;
+            background: #2a3a5e;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .rarity.common {
+            background: #4a7a9a;
+        }
+        .rarity.uncommon {
+            background: #3a9a5a;
+        }
+        .rarity.rare {
+            background: #b08a2a;
+        }
+        .rarity.legendary {
+            background: #b02a7a;
+        }
+        .perk-option .price-tag {
+            font-size: 11px;
+            color: #f1c40f;
+            font-weight: 700;
+            margin-left: 6px;
+        }
+        .perk-option .owned-tag {
+            font-size: 11px;
+            color: #2ecc71;
+            font-weight: 700;
+            margin-left: 6px;
+        }
+        .perk-option .sell-btn {
+            background: #e74c3c;
+            color: #fff;
+            border: none;
+            padding: 3px 12px;
+            border-radius: 30px;
+            font-size: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-left: 6px;
+            transition: background 0.15s;
+        }
+        .perk-option .sell-btn:hover {
+            background: #c0392b;
+        }
+        .perk-option .buy-btn {
+            background: #2ecc71;
+            color: #fff;
+            border: none;
+            padding: 3px 12px;
+            border-radius: 30px;
+            font-size: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-left: 6px;
+            transition: background 0.15s;
+        }
+        .perk-option .buy-btn:hover {
+            background: #27ae60;
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 16px 0;
+        }
+        .menu-card {
+            background: #0f2248;
+            padding: 16px 12px;
+            border-radius: 14px;
+            text-align: center;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: border 0.15s, background 0.15s;
+        }
+        .menu-card:hover {
+            background: #1a3366;
+            border-color: #f5a623;
+        }
+        .menu-card .label {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .perk-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            gap: 8px;
+            margin: 12px 0;
+        }
+        .perk-gallery-item {
+            background: #0f2248;
+            border-radius: 10px;
+            padding: 10px 6px;
+            text-align: center;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: border 0.15s, transform 0.1s;
+            position: relative;
+        }
+        .perk-gallery-item:hover {
+            border-color: #f5a623;
+            transform: scale(1.04);
+        }
+        .perk-gallery-item .g-icon {
+            font-size: 24px;
+            display: block;
+        }
+        .perk-gallery-item .g-name {
+            font-size: 9px;
+            opacity: 0.8;
+            margin-top: 2px;
+        }
+        .perk-gallery-item .g-desc {
+            display: none;
+            position: absolute;
+            bottom: calc(100% + 6px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1a1a3e;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 10px;
+            white-space: nowrap;
+            border: 1px solid #3a4a7a;
+            color: #fff;
+            z-index: 50;
+            max-width: 200px;
+            white-space: normal;
+        }
+        .perk-gallery-item:hover .g-desc {
+            display: block;
+        }
+        .perk-gallery-item .g-visual {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            margin: 0 auto 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .leaderboard-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+        }
+        .leaderboard-table th {
+            background: #0f2248;
+            padding: 6px 10px;
+            text-align: left;
+            font-size: 11px;
+            text-transform: uppercase;
+            opacity: 0.6;
+        }
+        .leaderboard-table td {
+            padding: 6px 10px;
+            border-bottom: 1px solid #1a2a4a;
+            font-size: 13px;
+        }
+        .leaderboard-table tr.highlight td {
+            background: #1a3366;
+            color: #f5a623;
+        }
+        .leaderboard-table .rank {
+            font-weight: 700;
+            width: 30px;
+        }
+
+        .game-over-score {
+            font-size: 42px;
+            text-align: center;
+            color: #f5a623;
+            font-weight: 800;
+        }
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .btn {
+            background: #2d4059;
+            border: none;
+            color: #fff;
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.15s, transform 0.1s;
+            box-shadow: 0 3px 0 #1a2533;
+        }
+        .btn:hover {
+            background: #445c7a;
+            transform: translateY(-1px);
+        }
+        .btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #1a2533;
+        }
+        .btn.primary {
+            background: #e94560;
+            box-shadow: 0 3px 0 #9c2a3f;
+        }
+        .btn.primary:hover {
+            background: #ff6b81;
+        }
+        .btn.gold {
+            background: #f1c40f;
+            color: #1a1a2e;
+            box-shadow: 0 3px 0 #b7950b;
+        }
+        .btn.gold:hover {
+            background: #f39c12;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 600px) {
+            .game-wrapper {
+                padding: 10px 12px 14px 12px;
+                border-radius: 16px;
+            }
+            .top-panel {
+                gap: 3px;
+                padding: 4px 6px;
+            }
+            .top-panel .value {
+                font-size: 12px;
+            }
+            .progress-bar-wrap {
+                height: 26px;
+                padding: 0 8px;
+            }
+            .progress-text {
+                font-size: 11px;
+            }
+            .progress-text .preview-add {
+                font-size: 10px;
+                min-width: 30px;
+            }
+            .board-container {
+                padding: 5px;
+            }
+            .board {
+                gap: 4px;
+            }
+            .cell {
+                border-radius: 8px;
+            }
+            .group-preview-bubble {
+                font-size: 10px;
+                padding: 1px 8px;
+                top: -22px;
+            }
+            .perk-slots {
+                gap: 4px;
+                margin-top: 8px;
+            }
+            .perk-slot {
+                min-height: 36px;
+                font-size: 14px;
+                border-radius: 8px;
+            }
+            .perk-slot .perk-icon-slot {
+                font-size: 18px;
+            }
+            .perk-slot .perk-name-slot {
+                font-size: 6px;
+            }
+            .modal {
+                padding: 16px 18px;
+                border-radius: 16px;
+            }
+            .modal h2 {
+                font-size: 20px;
+            }
+            .shop-row {
+                grid-template-columns: 1fr;
+                padding: 10px;
+            }
+            .menu-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+            }
+            .menu-card {
+                padding: 12px 8px;
+            }
+            .menu-card .label {
+                font-size: 11px;
+            }
+            .perk-gallery {
+                grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+                gap: 5px;
+            }
+            .perk-gallery-item .g-icon {
+                font-size: 18px;
+            }
+            .perk-gallery-item .g-name {
+                font-size: 7px;
+            }
+            .perk-gallery-item .g-visual {
+                width: 34px;
+                height: 34px;
+                font-size: 14px;
+            }
+            .perk-option {
+                padding: 8px 10px;
+            }
+            .perk-option .desc {
+                font-size: 11px;
+            }
+            .perk-option .name {
+                font-size: 13px;
+            }
+            .leaderboard-table td,
+            .leaderboard-table th {
+                padding: 4px 8px;
+                font-size: 11px;
+            }
+            .btn {
+                padding: 6px 14px;
+                font-size: 11px;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .top-panel .value {
+                font-size: 10px;
+            }
+            .top-panel .label {
+                font-size: 6px;
+            }
+            .progress-text {
+                font-size: 10px;
+            }
+            .progress-bar-wrap {
+                height: 22px;
+            }
+            .perk-slot .perk-icon-slot {
+                font-size: 14px;
+            }
+            .perk-slot .perk-name-slot {
+                font-size: 5px;
+            }
+            .group-preview-bubble {
+                font-size: 9px;
+                padding: 1px 6px;
+                top: -18px;
+            }
+            .board {
+                gap: 3px;
+            }
+            .cell {
+                border-radius: 6px;
+            }
+            .perk-slots {
+                gap: 3px;
+            }
+            .perk-slot {
+                min-height: 30px;
+                border-radius: 6px;
+                font-size: 12px;
+            }
+        }
+
+        @media (min-width: 700px) {
+            .board {
+                gap: 6px;
+            }
+            .cell {
+                border-radius: 12px;
+            }
+            .perk-slot {
+                min-height: 52px;
+            }
+            .perk-slot .perk-icon-slot {
+                font-size: 28px;
+            }
+            .perk-slot .perk-name-slot {
+                font-size: 9px;
+            }
+        }
+
+        .modal::-webkit-scrollbar {
+            width: 4px;
+        }
+        .modal::-webkit-scrollbar-track {
+            background: #0a0a1a;
+        }
+        .modal::-webkit-scrollbar-thumb {
+            background: #3a4a7a;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-wrapper">
+        <!-- TOP PANEL -->
+        <div class="top-panel">
+            <div class="item menu-btn" id="menuBtn">
+                <span class="label">Menu</span>
+                <span class="value">☰</span>
+            </div>
+            <div class="item">
+                <span class="label">Level</span>
+                <span class="value" id="levelDisplay">1</span>
+            </div>
+            <div class="item">
+                <span class="label">Moves</span>
+                <span class="value" id="movesDisplay">7</span>
+            </div>
+            <div class="item mult">
+                <span class="label">Mult</span>
+                <span class="value" id="multDisplay">x1.0</span>
+            </div>
+            <div class="item coins">
+                <span class="label">Coins</span>
+                <span class="value" id="coinsDisplay">0</span>
+            </div>
+        </div>
+
+        <!-- PROGRESS BAR -->
+        <div class="progress-bar-wrap">
+            <div class="progress-bar-fill" id="progressFill"></div>
+            <div class="progress-bar-preview" id="progressPreview"></div>
+            <div class="progress-text">
+                <span class="score-part" id="scoreText">0</span>
+                <span class="target-part" id="targetText">/ 140</span>
+                <span class="preview-add" id="previewAdd"></span>
+            </div>
+        </div>
+
+        <!-- BOARD -->
+        <div class="board-container" id="boardContainer">
+            <div class="board" id="board"></div>
+        </div>
+
+        <!-- PERK SLOTS (6 slots) -->
+        <div class="perk-slots" id="perkSlots"></div>
+    </div>
+
+    <!-- MENU MODAL -->
+    <div class="modal-overlay" id="menuModal">
+        <div class="modal">
+            <h2>Menu</h2>
+            <div class="menu-grid">
+                <div class="menu-card" onclick="closeModal('menuModal'); restartGame();">
+                    <span class="label">New Game</span>
+                </div>
+                <div class="menu-card" onclick="closeModal('menuModal'); showRules();">
+                    <span class="label">Rules</span>
+                </div>
+                <div class="menu-card" onclick="closeModal('menuModal'); showPerkGallery();">
+                    <span class="label">Perk Gallery</span>
+                </div>
+                <div class="menu-card" onclick="closeModal('menuModal'); showLeaderboard();">
+                    <span class="label">Leaderboard</span>
+                </div>
+            </div>
+            <div id="menuContent"></div>
+        </div>
+    </div>
+
+    <!-- SHOP MODAL (no close button) -->
+    <div class="modal-overlay" id="shopModal">
+        <div class="modal">
+            <h2 id="shopTitle">Shop</h2>
+            <div class="sub" id="shopSub">Buy boosts and perks</div>
+            <div class="coins-display" id="shopCoins">Coins: 0</div>
+
+            <div class="shop-row">
+                <div class="shop-item" id="shopMoves">
+                    <div class="desc">+1 Move</div>
+                    <div class="price">5</div>
+                    <button class="btn-buy">Buy</button>
+                </div>
+                <div class="shop-item" id="shopMult">
+                    <div class="desc">+1.0 Multiplier</div>
+                    <div class="price">10</div>
+                    <button class="btn-buy">Buy</button>
+                </div>
+            </div>
+            <hr class="shop-divider" />
+
+            <div id="shopPerkList"></div>
+
+            <div style="text-align:center; margin-top:12px;">
+                <button class="btn primary" id="shopNextBtn" style="display:none;">Next Level</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GAME OVER MODAL -->
+    <div class="modal-overlay" id="gameOverModal">
+        <div class="modal">
+            <h2>Game Over</h2>
+            <div class="game-over-score" id="finalScore">0</div>
+            <div style="text-align:center; margin: 4px 0 16px;">Reached level <b id="finalLevel">1</b></div>
+            <div class="btn-row">
+                <button class="btn primary" onclick="restartGame(); closeModal('gameOverModal');">New Game</button>
+                <button class="btn" onclick="closeModal('gameOverModal'); showLeaderboard();">Leaderboard</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        //  CONFIG
+        // ============================================================
+        const ROWS = 12;
+        const COLS = 9;
+        const COLORS = 5;
+        const COLORS_HEX = ['#e74c3c', '#3498db', '#2ecc71', '#f1c40f', '#9b59b6'];
+        const FALL_DELAY = 70;
+        const MAX_PERK_SLOTS = 6;
+
+        function getTarget(level) { return Math.round(140 * Math.pow(1.44, level - 1)); }
+
+        function getMoves(level) { return 6 + level; }
+
+        function basePoints(n) { return n * n; }
+
+        function multiplierGrowth(n) {
+            if (n === 2) return 0.10;
+            if (n === 3) return 0.15;
+            if (n === 4) return 0.20;
+            if (n === 5) return 0.30;
+            if (n >= 6 && n <= 7) return 0.40;
+            if (n >= 8 && n <= 9) return 0.50;
+            if (n >= 10) return 0.60;
+            return 0;
+        }
+
+        // ============================================================
+        //  PERK POOL
+        // ============================================================
+        const PERK_POOL = [{
+            id: 'basic_bonus',
+            name: 'Basic Bonus',
+            icon: '+',
+            visual: 'perk-visual-gradient',
+            visualBg: 'linear-gradient(135deg,#e74c3c,#c0392b)',
+            desc: 'Points: Nx(N+1) instead of NxN',
+            rarity: 'common',
+            price: 8,
+            sellPrice: 4,
+            apply: (s) => { s.perkBonusBase = 1; }
+        }, {
+            id: 'small_mult',
+            name: 'Small Mult',
+            icon: '*',
+            visual: 'perk-visual-striped',
+            visualBg: '',
+            desc: 'Start level with x1.2',
+            rarity: 'common',
+            price: 10,
+            sellPrice: 5,
+            apply: (s) => { s.perkStartMult = 1.2; }
+        }, {
+            id: 'color_start',
+            name: 'Color Start',
+            icon: 'C',
+            visual: 'perk-visual-dotted',
+            visualBg: '',
+            desc: '3 tiles become same color',
+            rarity: 'common',
+            price: 8,
+            sellPrice: 4,
+            apply: (s) => { s.perkColorStart = true; }
+        }, {
+            id: 'extra_move',
+            name: 'Extra Move',
+            icon: '+',
+            visual: 'perk-visual-sparkle',
+            visualBg: '',
+            desc: '+1 move each level',
+            rarity: 'common',
+            price: 12,
+            sellPrice: 6,
+            apply: (s) => { s.perkExtraMove = 1; }
+        }, {
+            id: 'magnet',
+            name: 'Magnet',
+            icon: 'M',
+            visual: 'perk-visual-rainbow',
+            visualBg: '',
+            desc: 'Size 2 group gives +0.3 mult',
+            rarity: 'uncommon',
+            price: 15,
+            sellPrice: 7,
+            apply: (s) => { s.perkMagnet = true; }
+        }, {
+            id: 'color_expert',
+            name: 'Color Expert',
+            icon: 'T',
+            visual: 'perk-visual-fire',
+            visualBg: '',
+            desc: 'Size 5+ group gives +0.8 mult',
+            rarity: 'uncommon',
+            price: 18,
+            sellPrice: 9,
+            apply: (s) => { s.perkExpert = true; }
+        }, {
+            id: 'bigger_groups',
+            name: 'Bigger Groups',
+            icon: 'B',
+            visual: 'perk-visual-wood',
+            visualBg: '',
+            desc: 'Size 6+ group gives +1.0 mult',
+            rarity: 'uncommon',
+            price: 20,
+            sellPrice: 10,
+            apply: (s) => { s.perkBiggerGroups = true; }
+        }, {
+            id: 'combo_chain',
+            name: 'Combo Chain',
+            icon: 'L',
+            visual: 'perk-visual-neon',
+            visualBg: '',
+            desc: '+0.05 mult each turn (up to x3)',
+            rarity: 'uncommon',
+            price: 16,
+            sellPrice: 8,
+            apply: (s) => { s.perkComboChain = true; }
+        }, {
+            id: 'coin_magnet',
+            name: 'Coin Magnet',
+            icon: 'C',
+            visual: 'perk-visual-marble',
+            visualBg: '',
+            desc: '+2 coins per level',
+            rarity: 'uncommon',
+            price: 14,
+            sellPrice: 7,
+            apply: (s) => { s.perkCoinMagnet = 2; }
+        }, {
+            id: 'overload',
+            name: 'Overload',
+            icon: 'O',
+            visual: 'perk-visual-gradient',
+            visualBg: 'linear-gradient(135deg,#e84393,#6c5ce7)',
+            desc: 'Mult >= x4 => base points x2',
+            rarity: 'rare',
+            price: 25,
+            sellPrice: 12,
+            apply: (s) => { s.perkOverload = true; }
+        }, {
+            id: 'lucky',
+            name: 'Lucky Ticket',
+            icon: 'L',
+            visual: 'perk-visual-sparkle',
+            visualBg: '',
+            desc: '10% chance not to spend a move',
+            rarity: 'rare',
+            price: 22,
+            sellPrice: 11,
+            apply: (s) => { s.perkLucky = true; }
+        }, {
+            id: 'bonus_points',
+            name: 'Bonus Points',
+            icon: 'P',
+            visual: 'perk-visual-rainbow',
+            visualBg: '',
+            desc: '+20% base points per group',
+            rarity: 'rare',
+            price: 24,
+            sellPrice: 12,
+            apply: (s) => { s.perkBonusPoints = 1.2; }
+        }, {
+            id: 'color_rainbow',
+            name: 'Color Rainbow',
+            icon: 'R',
+            visual: 'perk-visual-rainbow',
+            visualBg: '',
+            desc: 'Size 4+ group gives x1.5 bonus',
+            rarity: 'rare',
+            price: 28,
+            sellPrice: 14,
+            apply: (s) => { s.perkRainbow = true; }
+        }, {
+            id: 'time_shift',
+            name: 'Time Shift',
+            icon: 'T',
+            visual: 'perk-visual-neon',
+            visualBg: '',
+            desc: 'Every 3rd move is free',
+            rarity: 'rare',
+            price: 26,
+            sellPrice: 13,
+            apply: (s) => { s.perkTimeShift = true; }
+        }, {
+            id: 'philosopher',
+            name: 'Philosopher Stone',
+            icon: 'S',
+            visual: 'perk-visual-marble',
+            visualBg: '',
+            desc: 'Every 3 moves remove any group',
+            rarity: 'legendary',
+            price: 40,
+            sellPrice: 20,
+            apply: (s) => {
+                s.perkPhilosopher = true;
+                s.philosopherCooldown = 0;
+            }
+        }, {
+            id: 'infinity',
+            name: 'Infinity',
+            icon: '8',
+            visual: 'perk-visual-gradient',
+            visualBg: 'linear-gradient(135deg,#fd79a8,#6c5ce7)',
+            desc: 'Multiplier never below x1.5',
+            rarity: 'legendary',
+            price: 45,
+            sellPrice: 22,
+            apply: (s) => { s.perkInfinity = true; }
+        }, {
+            id: 'double_mult',
+            name: 'Double Mult',
+            icon: 'D',
+            visual: 'perk-visual-fire',
+            visualBg: '',
+            desc: 'Start level with x2.0',
+            rarity: 'legendary',
+            price: 50,
+            sellPrice: 25,
+            apply: (s) => { s.perkDoubleMult = true; }
+        }, {
+            id: 'chain_reaction',
+            name: 'Chain Reaction',
+            icon: 'W',
+            visual: 'perk-visual-wood',
+            visualBg: '',
+            desc: 'Remove group => +1 move (once/level)',
+            rarity: 'legendary',
+            price: 42,
+            sellPrice: 21,
+            apply: (s) => { s.perkChainReaction = true; }
+        }, {
+            id: 'golden_touch',
+            name: 'Golden Touch',
+            icon: 'G',
+            visual: 'perk-visual-sparkle',
+            visualBg: '',
+            desc: 'Every 5th move gives x2 points',
+            rarity: 'legendary',
+            price: 48,
+            sellPrice: 24,
+            apply: (s) => { s.perkGoldenTouch = true; }
+        }, {
+            id: 'elemental_fury',
+            name: 'Elemental Fury',
+            icon: 'F',
+            visual: 'perk-visual-fire',
+            visualBg: '',
+            desc: 'Size 7+ group gives x3 mult',
+            rarity: 'legendary',
+            price: 55,
+            sellPrice: 27,
+            apply: (s) => { s.perkElementalFury = true; }
+        }, {
+            id: 'camo',
+            name: 'Camo',
+            icon: 'K',
+            visual: 'perk-visual-camo',
+            visualBg: '',
+            desc: '+10% base points per group',
+            rarity: 'uncommon',
+            price: 14,
+            sellPrice: 7,
+            apply: (s) => { s.perkBonusPoints *= 1.1; }
+        }, {
+            id: 'galaxy',
+            name: 'Galaxy',
+            icon: 'G',
+            visual: 'perk-visual-galaxy',
+            visualBg: '',
+            desc: 'Size 3+ group gives +0.2 mult',
+            rarity: 'rare',
+            price: 22,
+            sellPrice: 11,
+            apply: (s) => { s.perkGalaxy = true; }
+        }, {
+            id: 'sunset',
+            name: 'Sunset',
+            icon: 'S',
+            visual: 'perk-visual-sunset',
+            visualBg: '',
+            desc: '+1 coin per move',
+            rarity: 'uncommon',
+            price: 12,
+            sellPrice: 6,
+            apply: (s) => { s.perkSunset = true; }
+        }, {
+            id: 'ocean',
+            name: 'Ocean',
+            icon: 'O',
+            visual: 'perk-visual-ocean',
+            visualBg: '',
+            desc: 'Start each level with +2 moves',
+            rarity: 'rare',
+            price: 24,
+            sellPrice: 12,
+            apply: (s) => { s.perkOcean = 2; }
+        }, {
+            id: 'lava',
+            name: 'Lava',
+            icon: 'L',
+            visual: 'perk-visual-lava',
+            visualBg: '',
+            desc: 'Size 8+ group gives x4 mult',
+            rarity: 'legendary',
+            price: 50,
+            sellPrice: 25,
+            apply: (s) => { s.perkLava = true; }
+        }];
+
+        // ============================================================
+        //  STATE
+        // ============================================================
+        let state = {};
+        let isProcessing = false;
+        let previewBubble = null;
+        let leaderboard = JSON.parse(localStorage.getItem('collapseFlowLeaderboard') || '[]');
+
+        function initState() {
+            state = {
+                level: 1,
+                score: 0,
+                target: getTarget(1),
+                moves: getMoves(1),
+                movesLeft: getMoves(1),
+                multiplier: 1.0,
+                coins: 5,
+                board: [],
+                perkSlots: [],
+                perkBonusBase: 0,
+                perkStartMult: 1.0,
+                perkColorStart: false,
+                perkExtraMove: 0,
+                perkMagnet: false,
+                perkExpert: false,
+                perkBiggerGroups: false,
+                perkComboChain: false,
+                perkOverload: false,
+                perkLucky: false,
+                perkBonusPoints: 1.0,
+                perkRainbow: false,
+                perkPhilosopher: false,
+                philosopherCooldown: 0,
+                perkInfinity: false,
+                perkDoubleMult: false,
+                perkChainReaction: false,
+                chainReactionUsed: false,
+                perkGoldenTouch: false,
+                perkElementalFury: false,
+                perkTimeShift: false,
+                timeShiftCounter: 0,
+                perkCoinMagnet: 0,
+                perkGalaxy: false,
+                perkSunset: false,
+                perkOcean: 0,
+                perkLava: false,
+                gameOver: false,
+                levelComplete: false,
+                turnCounter: 0,
+                comboChainCounter: 0,
+                shopMovesBought: 0,
+                shopMultBought: 0,
+                totalScore: 0,
+            };
+            for (let i = 0; i < MAX_PERK_SLOTS; i++) {
+                state.perkSlots.push(null);
+            }
+            generateBoard();
+            if (state.perkColorStart) applyColorStart();
+            state.multiplier = state.perkDoubleMult ? 2.0 : state.perkStartMult;
+            state.coins = 5 + state.perkCoinMagnet;
+            if (state.perkSunset) state.coins += 2;
+            renderPerkSlots();
+            updateUI();
+            renderBoard();
+        }
+
+        // ============================================================
+        //  BOARD
+        // ============================================================
+        function generateBoard() {
+            const board = [];
+            for (let r = 0; r < ROWS; r++) {
+                const row = [];
+                for (let c = 0; c < COLS; c++) {
+                    row.push(Math.floor(Math.random() * COLORS));
+                }
+                board.push(row);
+            }
+            state.board = board;
+        }
+
+        function applyGravity() {
+            const board = state.board;
+            for (let c = 0; c < COLS; c++) {
+                const nonEmpty = [];
+                for (let r = ROWS - 1; r >= 0; r--) {
+                    if (board[r][c] >= 0) nonEmpty.push(board[r][c]);
+                }
+                for (let r = ROWS - 1; r >= 0; r--) {
+                    const idx = ROWS - 1 - r;
+                    board[r][c] = idx < nonEmpty.length ? nonEmpty[idx] : -1;
+                }
+            }
+        }
+
+        function fillEmptyFromTop() {
+            const board = state.board;
+            for (let c = 0; c < COLS; c++) {
+                let emptyCount = 0;
+                for (let r = 0; r < ROWS; r++) {
+                    if (board[r][c] < 0) emptyCount++;
+                }
+                let fillIdx = 0;
+                for (let r = 0; r < ROWS; r++) {
+                    if (board[r][c] < 0 && fillIdx < emptyCount) {
+                        board[r][c] = Math.floor(Math.random() * COLORS);
+                        fillIdx++;
+                    }
+                }
+            }
+        }
+
+        function applyColorStart() {
+            const color = Math.floor(Math.random() * COLORS);
+            let count = 0;
+            for (let i = 0; i < 500 && count < 3; i++) {
+                const r = Math.floor(Math.random() * ROWS);
+                const c = Math.floor(Math.random() * COLS);
+                if (state.board[r][c] >= 0) {
+                    state.board[r][c] = color;
+                    count++;
+                }
+            }
+        }
+
+        // ============================================================
+        //  GROUP
+        // ============================================================
+        function findGroup(board, startR, startC) {
+            const color = board[startR][startC];
+            if (color < 0) return [];
+
+            const visited = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+            const queue = [
+                [startR, startC]
+            ];
+            const group = [];
+            visited[startR][startC] = true;
+            const dirs = [
+                [-1, 0],
+                [1, 0],
+                [0, -1],
+                [0, 1]
+            ];
+
+            while (queue.length > 0) {
+                const [r, c] = queue.shift();
+                group.push({ r, c });
+                for (const [dr, dc] of dirs) {
+                    const nr = r + dr,
+                        nc = c + dc;
+                    if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS &&
+                        !visited[nr][nc] && board[nr][nc] === color) {
+                        visited[nr][nc] = true;
+                        queue.push([nr, nc]);
+                    }
+                }
+            }
+            return group;
+        }
+
+        function calcPointsForGroup(group) {
+            if (!group || group.length < 2) {
+                if (state.perkPhilosopher && state.philosopherCooldown <= 0 && group && group.length === 1) {
+                    const size = 1;
+                    let base = basePoints(size);
+                    if (state.perkBonusBase > 0) base = size * (size + 1);
+                    base *= state.perkBonusPoints;
+                    if (state.perkOverload && state.multiplier >= 4.0) base = base * 2;
+                    if (state.perkGoldenTouch && state.turnCounter > 0 && state.turnCounter % 5 === 0) base = base * 2;
+                    return Math.round(base * state.multiplier);
+                }
+                return 0;
+            }
+            const size = group.length;
+            let base = basePoints(size);
+            if (state.perkBonusBase > 0) base = size * (size + 1);
+            base *= state.perkBonusPoints;
+            if (state.perkRainbow && size >= 4) base *= 1.5;
+            if (state.perkOverload && state.multiplier >= 4.0) base = base * 2;
+            if (state.perkGoldenTouch && state.turnCounter > 0 && state.turnCounter % 5 === 0) base = base * 2;
+            return Math.round(base * state.multiplier);
+        }
+
+        // ============================================================
+        //  MAIN LOGIC
+        // ============================================================
+        function handleCellClick(r, c) {
+            if (state.gameOver || state.levelComplete || isProcessing) return;
+            const color = state.board[r][c];
+            if (color < 0) return;
+
+            let group = findGroup(state.board, r, c);
+            let isPhilosopherUse = false;
+
+            if (state.perkPhilosopher && state.philosopherCooldown <= 0) {
+                if (group.length < 2) {
+                    group = [{ r, c }];
+                    isPhilosopherUse = true;
+                }
+                state.philosopherCooldown = 3;
+            } else {
+                if (group.length < 2) return;
+            }
+
+            isProcessing = true;
+            const size = group.length;
+            let points = calcPointsForGroup(group);
+            if (points === 0) { isProcessing = false; return; }
+
+            for (const cell of group) {
+                state.board[cell.r][cell.c] = -1;
+            }
+
+            state.score += points;
+
+            let growth = multiplierGrowth(size);
+            if (state.perkMagnet && size === 2) growth = 0.3;
+            if (state.perkExpert && size >= 5) growth = 0.8;
+            if (state.perkBiggerGroups && size >= 6) growth = 1.0;
+            if (state.perkElementalFury && size >= 7) growth = 3.0;
+            if (state.perkLava && size >= 8) growth = 4.0;
+            if (state.perkGalaxy && size >= 3) growth += 0.2;
+            if (isPhilosopherUse && size === 1) growth = 0.05;
+            if (state.perkComboChain) {
+                state.comboChainCounter++;
+                growth += state.comboChainCounter * 0.05;
+                if (growth > 3.0) growth = 3.0;
+            }
+            state.multiplier = Math.round((state.multiplier + growth) * 100) / 100;
+
+            let moveSpent = true;
+            if (state.perkLucky && Math.random() < 0.1) moveSpent = false;
+            if (state.perkTimeShift) {
+                state.timeShiftCounter++;
+                if (state.timeShiftCounter % 3 === 0) moveSpent = false;
+            }
+            if (moveSpent) state.movesLeft--;
+
+            if (state.perkChainReaction && !state.chainReactionUsed) {
+                state.movesLeft++;
+                state.chainReactionUsed = true;
+            }
+
+            if (state.perkPhilosopher && state.philosopherCooldown > 0) {
+                state.philosopherCooldown--;
+            }
+            state.turnCounter++;
+
+            let coinBonus = 1 + state.perkCoinMagnet;
+            if (state.perkSunset) coinBonus += 1;
+            state.coins = Math.min(state.coins + coinBonus, 99);
+
+            renderBoard();
+            updateUI();
+            removePreviewBubble();
+
+            setTimeout(() => {
+                applyGravity();
+                fillEmptyFromTop();
+                renderBoard();
+
+                if (state.score >= state.target) {
+                    state.levelComplete = true;
+                    state.coins = Math.min(state.coins + 3 + state.perkCoinMagnet, 99);
+                    state.totalScore += state.score;
+                    openShop(true);
+                } else if (state.movesLeft <= 0) {
+                    state.gameOver = true;
+                    state.totalScore += state.score;
+                    saveLeaderboard();
+                    showGameOver();
+                }
+
+                updateUI();
+                isProcessing = false;
+            }, FALL_DELAY);
+        }
+
+        // ============================================================
+        //  PREVIEW
+        // ============================================================
+        function showPreviewBubble(group, points) {
+            removePreviewBubble();
+            if (!group || group.length === 0) return;
+
+            let minR = Infinity,
+                minC = Infinity,
+                maxR = -Infinity,
+                maxC = -Infinity;
+            for (const cell of group) {
+                if (cell.r < minR) minR = cell.r;
+                if (cell.c < minC) minC = cell.c;
+                if (cell.r > maxR) maxR = cell.r;
+                if (cell.c > maxC) maxC = cell.c;
+            }
+
+            const cells = document.querySelectorAll('.cell');
+            let targetEl = null;
+            let minDist = Infinity;
+            for (const el of cells) {
+                const gr = parseInt(el.dataset.r);
+                const gc = parseInt(el.dataset.c);
+                if (!isNaN(gr) && !isNaN(gc) && group.some(p => p.r === gr && p.c === gc)) {
+                    const rect = el.getBoundingClientRect();
+                    const containerRect = document.getElementById('boardContainer').getBoundingClientRect();
+                    const elCenterX = rect.left + rect.width / 2 - containerRect.left;
+                    const elCenterY = rect.top + rect.height / 2 - containerRect.top;
+                    const groupCenterX = (minC + maxC) / 2 * (rect.width + 4) + rect.width / 2;
+                    const groupCenterY = (minR + maxR) / 2 * (rect.height + 4) + rect.height / 2;
+                    const dist = Math.abs(elCenterX - groupCenterX) + Math.abs(elCenterY - groupCenterY);
+                    if (dist < minDist) {
+                        minDist = dist;
+                        targetEl = el;
+                    }
+                }
+            }
+
+            if (!targetEl) return;
+
+            const bubble = document.createElement('div');
+            bubble.className = 'group-preview-bubble';
+            bubble.textContent = '+' + points;
+            targetEl.style.position = 'relative';
+            targetEl.appendChild(bubble);
+            previewBubble = bubble;
+        }
+
+        function removePreviewBubble() {
+            if (previewBubble) {
+                previewBubble.remove();
+                previewBubble = null;
+            }
+            document.querySelectorAll('.group-preview-bubble').forEach(el => el.remove());
+        }
+
+        // ============================================================
+        //  PROGRESS
+        // ============================================================
+        function updateProgressPreview(points) {
+            const preview = document.getElementById('progressPreview');
+            const previewAdd = document.getElementById('previewAdd');
+            if (!points || points === 0 || state.target === 0) {
+                preview.style.width = '0%';
+                previewAdd.textContent = '';
+                return;
+            }
+            const currentProgress = (state.score / state.target) * 100;
+            const addProgress = (points / state.target) * 100;
+            preview.style.width = Math.min(100, currentProgress + addProgress) + '%';
+            previewAdd.textContent = '+' + points;
+        }
+
+        function resetProgressPreview() {
+            document.getElementById('progressPreview').style.width = '0%';
+            document.getElementById('previewAdd').textContent = '';
+        }
+
+        // ============================================================
+        //  PERK SLOTS
+        // ============================================================
+        function renderPerkSlots() {
+            const container = document.getElementById('perkSlots');
+            container.innerHTML = '';
+            for (let i = 0; i < MAX_PERK_SLOTS; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'perk-slot';
+                const perkId = state.perkSlots[i] || null;
+                if (perkId) {
+                    const perk = PERK_POOL.find(p => p.id === perkId || p.id === perkId.replace('_dup', ''));
+                    if (perk) {
+                        const isDup = perkId.includes('_dup');
+                        slot.classList.add('filled');
+                        const wrap = document.createElement('div');
+                        wrap.className = 'perk-visual-wrap';
+                        if (perk.visual && !isDup) {
+                            wrap.className += ' ' + perk.visual;
+                        } else if (isDup) {
+                            wrap.style.background = 'linear-gradient(135deg,#fdcb6e,#f39c12)';
+                        } else if (perk.visualBg) {
+                            wrap.style.background = perk.visualBg;
+                        } else {
+                            wrap.style.background = '#2a3a5e';
+                        }
+                        wrap.innerHTML = `
+                            <span class="perk-icon-slot">${perk.icon}</span>
+                            <span class="perk-name-slot">${isDup ? 'DUP' : perk.name}</span>
+                        `;
+                        slot.appendChild(wrap);
+
+                        const tooltip = document.createElement('span');
+                        tooltip.className = 'perk-tooltip';
+                        tooltip.textContent = (isDup ? '[DUP] ' : '') + perk.name + ': ' + perk.desc;
+                        slot.appendChild(tooltip);
+
+                        slot.onclick = () => {
+                            if (state.gameOver || state.levelComplete) return;
+                            if (confirm('Sell ' + perk.name + ' for ' + perk.sellPrice + ' coins?')) {
+                                state.coins += perk.sellPrice;
+                                state.perkSlots[i] = null;
+                                rebuildPerkEffects();
+                                renderPerkSlots();
+                                updateUI();
+                            }
+                        };
+                    } else {
+                        slot.className = 'perk-slot empty';
+                        slot.textContent = '+';
+                    }
+                } else {
+                    slot.className = 'perk-slot empty';
+                    slot.textContent = '+';
+                }
+                container.appendChild(slot);
+            }
+        }
+
+        function rebuildPerkEffects() {
+            const defaults = {
+                perkBonusBase: 0,
+                perkStartMult: 1.0,
+                perkColorStart: false,
+                perkExtraMove: 0,
+                perkMagnet: false,
+                perkExpert: false,
+                perkBiggerGroups: false,
+                perkComboChain: false,
+                perkOverload: false,
+                perkLucky: false,
+                perkBonusPoints: 1.0,
+                perkRainbow: false,
+                perkPhilosopher: false,
+                philosopherCooldown: 0,
+                perkInfinity: false,
+                perkDoubleMult: false,
+                perkChainReaction: false,
+                chainReactionUsed: false,
+                perkGoldenTouch: false,
+                perkElementalFury: false,
+                perkTimeShift: false,
+                timeShiftCounter: 0,
+                perkCoinMagnet: 0,
+                perkGalaxy: false,
+                perkSunset: false,
+                perkOcean: 0,
+                perkLava: false,
+            };
+            Object.assign(state, defaults);
+
+            for (const id of state.perkSlots) {
+                if (id) {
+                    const perk = PERK_POOL.find(p => p.id === id || p.id === id.replace('_dup', ''));
+                    if (perk && perk.apply) {
+                        perk.apply(state);
+                    }
+                }
+            }
+            state.multiplier = state.perkDoubleMult ? 2.0 : state.perkStartMult;
+            state.multiplier = Math.round((state.multiplier + state.shopMultBought) * 100) / 100;
+        }
+
+        function addPerkToSlot(perkId) {
+            const emptyIndex = state.perkSlots.indexOf(null);
+            if (emptyIndex === -1) {
+                alert('All perk slots are full! Sell one to make room.');
+                return false;
+            }
+            state.perkSlots[emptyIndex] = perkId;
+            const perk = PERK_POOL.find(p => p.id === perkId);
+            if (perk && perk.apply) {
+                perk.apply(state);
+            }
+            renderPerkSlots();
+            updateUI();
+            return true;
+        }
+
+        // ============================================================
+        //  SHOP
+        // ============================================================
+        function openShop(isLevelComplete) {
+            const modal = document.getElementById('shopModal');
+            document.getElementById('shopTitle').textContent = isLevelComplete ? 'Level Complete!' : 'Shop';
+            document.getElementById('shopSub').textContent = isLevelComplete ? 'Choose a perk or buy boosts' :
+                'Buy boosts and perks';
+            document.getElementById('shopCoins').textContent = 'Coins: ' + state.coins;
+
+            const shopMoves = document.getElementById('shopMoves');
+            const shopMult = document.getElementById('shopMult');
+
+            shopMoves.className = 'shop-item';
+            shopMoves.innerHTML = `
+                <div class="desc">+1 Move</div>
+                <div class="price">5</div>
+                <button class="btn-buy">Buy</button>
+            `;
+            shopMoves.onclick = () => {
+                if (state.coins >= 5) {
+                    state.coins -= 5;
+                    state.movesLeft += 1;
+                    state.shopMovesBought++;
+                    updateUI();
+                    openShop(isLevelComplete);
+                }
+            };
+
+            shopMult.className = 'shop-item';
+            shopMult.innerHTML = `
+                <div class="desc">+1.0 Multiplier</div>
+                <div class="price">10</div>
+                <button class="btn-buy">Buy</button>
+            `;
+            shopMult.onclick = () => {
+                if (state.coins >= 10) {
+                    state.coins -= 10;
+                    state.multiplier = Math.round((state.multiplier + 1.0) * 100) / 100;
+                    state.shopMultBought++;
+                    updateUI();
+                    openShop(isLevelComplete);
+                }
+            };
+
+            const container = document.getElementById('shopPerkList');
+            container.innerHTML = '';
+
+            const available = PERK_POOL.filter(p => !state.perkSlots.includes(p.id) && !state.perkSlots.includes(p.id +
+            '_dup'));
+
+            if (available.length === 0) {
+                container.innerHTML = '<div style="text-align:center;opacity:0.5;padding:12px;">All perks collected!</div>';
+            } else {
+                const shuffled = [...available].sort(() => Math.random() - 0.5);
+                const display = isLevelComplete ? shuffled.slice(0, 3) : shuffled;
+
+                for (const perk of display) {
+                    const div = document.createElement('div');
+                    div.className = 'perk-option';
+                    const isOwned = state.perkSlots.includes(perk.id);
+                    div.innerHTML = `
+                        <div style="flex:1;">
+                            <div class="name">
+                                <span class="icon-big" style="background:${perk.visualBg || '#2a3a5e'}">${perk.icon}</span>
+                                ${perk.name}
+                                ${isOwned ? '<span class="owned-tag">✓</span>' : ''}
+                            </div>
+                            <div class="desc">${perk.desc}</div>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                            ${isOwned ?
+                                `<span class="owned-tag">Owned</span>
+                                 <button class="sell-btn">Sell</button>` :
+                                `<span class="price-tag">${perk.price}</span>
+                                 <button class="buy-btn">Buy</button>`
+                            }
+                        </div>
+                    `;
+                    if (!isOwned) {
+                        const buyBtn = div.querySelector('.buy-btn');
+                        buyBtn.onclick = (e) => {
+                            e.stopPropagation();
+                            if (state.coins >= perk.price) {
+                                state.coins -= perk.price;
+                                if (addPerkToSlot(perk.id)) {
+                                    updateUI();
+                                    openShop(isLevelComplete);
+                                } else {
+                                    state.coins += perk.price;
+                                }
+                            } else {
+                                alert('Not enough coins!');
+                            }
+                        };
+                    } else {
+                        const sellBtn = div.querySelector('.sell-btn');
+                        sellBtn.onclick = (e) => {
+                            e.stopPropagation();
+                            const idx = state.perkSlots.indexOf(perk.id);
+                            if (idx !== -1) {
+                                state.coins += perk.sellPrice;
+                                state.perkSlots[idx] = null;
+                                rebuildPerkEffects();
+                                renderPerkSlots();
+                                updateUI();
+                                openShop(isLevelComplete);
+                            }
+                        };
+                    }
+                    container.appendChild(div);
+                }
+            }
+
+            const nextBtn = document.getElementById('shopNextBtn');
+            if (isLevelComplete) {
+                nextBtn.style.display = 'block';
+                nextBtn.textContent = 'Next Level';
+                nextBtn.onclick = () => {
+                    closeModal('shopModal');
+                    nextLevel();
+                };
+            } else {
+                nextBtn.style.display = 'none';
+            }
+
+            modal.classList.add('active');
+        }
+
+        function nextLevel() {
+            state.level++;
+            state.target = getTarget(state.level);
+            state.moves = getMoves(state.level) + state.perkExtraMove + state.shopMovesBought + state.perkOcean;
+            state.movesLeft = state.moves;
+            state.score = 0;
+            state.levelComplete = false;
+            state.chainReactionUsed = false;
+            state.comboChainCounter = 0;
+
+            if (state.perkInfinity && state.multiplier < 1.5) {
+                state.multiplier = 1.5;
+            } else if (state.perkDoubleMult) {
+                state.multiplier = 2.0;
+            } else {
+                state.multiplier = state.perkStartMult || 1.0;
+            }
+            state.multiplier = Math.round((state.multiplier + state.shopMultBought) * 100) / 100;
+
+            generateBoard();
+            if (state.perkColorStart) applyColorStart();
+
+            updateUI();
+            renderBoard();
+            resetProgressPreview();
+        }
+
+        // ============================================================
+        //  GAME OVER
+        // ============================================================
+        function showGameOver() {
+            document.getElementById('finalScore').textContent = state.score;
+            document.getElementById('finalLevel').textContent = state.level;
+            document.getElementById('gameOverModal').classList.add('active');
+        }
+
+        // ============================================================
+        //  LEADERBOARD
+        // ============================================================
+        function saveLeaderboard() {
+            const entry = {
+                score: state.totalScore || state.score,
+                level: state.level,
+                date: new Date().toLocaleDateString(),
+            };
+            leaderboard.push(entry);
+            leaderboard.sort((a, b) => b.score - a.score);
+            if (leaderboard.length > 20) leaderboard = leaderboard.slice(0, 20);
+            localStorage.setItem('collapseFlowLeaderboard', JSON.stringify(leaderboard));
+        }
+
+        function showLeaderboard() {
+            const modal = document.getElementById('menuModal');
+            const content = document.getElementById('menuContent');
+            if (!leaderboard.length) {
+                content.innerHTML = '<div style="text-align:center;opacity:0.5;padding:20px;">No scores yet. Play a game!</div>';
+            } else {
+                let html = `<table class="leaderboard-table">
+                    <tr><th>#</th><th>Score</th><th>Level</th><th>Date</th></tr>`;
+                leaderboard.forEach((entry, i) => {
+                    const isBest = i === 0;
+                    html += `<tr class="${isBest ? 'highlight' : ''}">
+                        <td class="rank">${i + 1}</td>
+                        <td>${entry.score}</td>
+                        <td>${entry.level}</td>
+                        <td>${entry.date}</td>
+                    </tr>`;
+                });
+                html += '</table>';
+                content.innerHTML = html;
+            }
+            modal.classList.add('active');
+        }
+
+        // ============================================================
+        //  PERK GALLERY
+        // ============================================================
+        function showPerkGallery() {
+            const modal = document.getElementById('menuModal');
+            const content = document.getElementById('menuContent');
+            let html = '<div class="perk-gallery">';
+            for (const perk of PERK_POOL) {
+                const visualStyle = perk.visualBg ? 'background:' + perk.visualBg + ';' :
+                    perk.visual ? 'background:' + perk.visual + ';' : 'background:#2a3a5e;';
+                html += `
+                    <div class="perk-gallery-item">
+                        <div class="g-visual" style="${visualStyle}">${perk.icon}</div>
+                        <div class="g-name">${perk.name}</div>
+                        <div class="g-desc">${perk.desc}</div>
+                        <div style="font-size:8px;opacity:0.4;margin-top:2px;">${perk.rarity} ${perk.price}</div>
+                    </div>
+                `;
+            }
+            html += '</div>';
+            content.innerHTML = html;
+            modal.classList.add('active');
+        }
+
+        // ============================================================
+        //  RULES
+        // ============================================================
+        function showRules() {
+            const modal = document.getElementById('menuModal');
+            const content = document.getElementById('menuContent');
+            content.innerHTML = `
+                <div style="background:#0f2248;padding:16px;border-radius:14px;font-size:13px;line-height:1.6;">
+                    <p><b>Goal:</b> Reach the target score before you run out of moves.</p>
+                    <p><b>How to play:</b> Click on groups of 2+ same-colored tiles to remove them.</p>
+                    <p><b>Scoring:</b> Points = (group size) x (group size) x multiplier.</p>
+                    <p><b>Multiplier:</b> Grows with each move. Bigger groups = more growth.</p>
+                    <p><b>Coins:</b> Earn coins each move. Spend them in the shop for boosts and perks.</p>
+                    <p><b>Perks:</b> Buy and equip up to 6 perks. Click a perk slot to sell it.</p>
+                    <p><b>Leaderboard:</b> Your best scores are saved locally.</p>
+                </div>
+            `;
+            modal.classList.add('active');
+        }
+
+        // ============================================================
+        //  HELPERS
+        // ============================================================
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+
+        function restartGame() {
+            document.getElementById('gameOverModal').classList.remove('active');
+            document.getElementById('shopModal').classList.remove('active');
+            document.getElementById('menuModal').classList.remove('active');
+            initState();
+        }
+
+        // ============================================================
+        //  RENDER BOARD
+        // ============================================================
+        function renderBoard() {
+            const boardEl = document.getElementById('board');
+            boardEl.innerHTML = '';
+            const board = state.board;
+            removePreviewBubble();
+
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    const val = board[r][c];
+                    if (val < 0) {
+                        cell.classList.add('empty');
+                    } else {
+                        cell.style.background = COLORS_HEX[val % COLORS_HEX.length];
+                        cell.dataset.r = r;
+                        cell.dataset.c = c;
+
+                        cell.addEventListener('mouseenter', (e) => {
+                            if (isProcessing || state.gameOver || state.levelComplete) return;
+                            const rr = parseInt(e.currentTarget.dataset.r);
+                            const cc = parseInt(e.currentTarget.dataset.c);
+                            if (state.board[rr][cc] < 0) return;
+
+                            document.querySelectorAll('.cell.hover-group').forEach(el => {
+                                el.classList.remove('hover-group');
+                            });
+                            removePreviewBubble();
+
+                            let group = findGroup(state.board, rr, cc);
+                            let isValid = group.length >= 2;
+                            if (!isValid && state.perkPhilosopher && state.philosopherCooldown <= 0) {
+                                group = [{ r: rr, c: cc }];
+                                isValid = true;
+                            }
+                            if (!isValid) return;
+
+                            const points = calcPointsForGroup(group);
+                            if (points === 0) return;
+
+                            const cells = document.querySelectorAll('.cell');
+                            for (const el of cells) {
+                                const gr = parseInt(el.dataset.r);
+                                const gc = parseInt(el.dataset.c);
+                                if (!isNaN(gr) && !isNaN(gc)) {
+                                    if (group.some(p => p.r === gr && p.c === gc)) {
+                                        el.classList.add('hover-group');
+                                    }
+                                }
+                            }
+
+                            showPreviewBubble(group, points);
+                            updateProgressPreview(points);
+                        });
+
+                        cell.addEventListener('mouseleave', () => {
+                            document.querySelectorAll('.cell.hover-group').forEach(el => {
+                                el.classList.remove('hover-group');
+                            });
+                            removePreviewBubble();
+                            resetProgressPreview();
+                        });
+
+                        cell.addEventListener('click', () => {
+                            handleCellClick(r, c);
+                        });
+                    }
+                    boardEl.appendChild(cell);
+                }
+            }
+        }
+
+        // ============================================================
+        //  UPDATE UI
+        // ============================================================
+        function updateUI() {
+            document.getElementById('levelDisplay').textContent = state.level;
+            document.getElementById('movesDisplay').textContent = state.movesLeft;
+            document.getElementById('multDisplay').textContent = 'x' + state.multiplier.toFixed(1);
+            document.getElementById('coinsDisplay').textContent = state.coins;
+
+            const progress = Math.min(100, (state.score / state.target) * 100);
+            document.getElementById('progressFill').style.width = progress + '%';
+            document.getElementById('scoreText').textContent = state.score;
+            document.getElementById('targetText').textContent = ' / ' + state.target;
+
+            if (!document.querySelector('.cell.hover-group')) {
+                resetProgressPreview();
+            }
+        }
+
+        // ============================================================
+        //  EVENTS
+        // ============================================================
+        document.getElementById('menuBtn').addEventListener('click', () => {
+            document.getElementById('menuContent').innerHTML = '';
+            document.getElementById('menuModal').classList.add('active');
+        });
+
+        // ============================================================
+        //  START
+        // ============================================================
+        initState();
+    </script>
+</body>
+</html>
